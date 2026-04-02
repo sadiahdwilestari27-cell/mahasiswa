@@ -1,6 +1,64 @@
 <?php
+session_start();
 include "koneksi.php";
-$data = mysqli_query($koneksi, "SELECT * FROM calon_maba WHERE status='pending' ORDER BY id_maba DESC");
+
+// Proses update status via AJAX
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['ajax'])) {
+    $id = mysqli_real_escape_string($koneksi, $_POST['id']);
+    $status = mysqli_real_escape_string($koneksi, $_POST['status']);
+    
+    // Validasi status
+    $allowed = ['diterima', 'ditolak'];
+    if (!in_array($status, $allowed)) {
+        echo json_encode(['success' => false, 'message' => 'Status tidak valid']);
+        exit();
+    }
+    
+    // Generate NIM jika diterima
+    $nim_update = "";
+    if ($status == 'diterima') {
+        $cek_nim = mysqli_query($koneksi, "SELECT nim FROM calon_maba WHERE id_maba='$id'");
+        $data_nim = mysqli_fetch_assoc($cek_nim);
+        if (empty($data_nim['nim'])) {
+            $tahun = date('Y');
+            $acak = str_pad(mt_rand(1, 999999), 6, '0', STR_PAD_LEFT);
+            $nim = $tahun . $acak;
+            $cek_duplikat = mysqli_query($koneksi, "SELECT nim FROM calon_maba WHERE nim='$nim'");
+            while (mysqli_num_rows($cek_duplikat) > 0) {
+                $acak = str_pad(mt_rand(1, 999999), 6, '0', STR_PAD_LEFT);
+                $nim = $tahun . $acak;
+                $cek_duplikat = mysqli_query($koneksi, "SELECT nim FROM calon_maba WHERE nim='$nim'");
+            }
+            $nim_update = ", nim='$nim'";
+        }
+    }
+    
+    $query = "UPDATE calon_maba SET status='$status' $nim_update WHERE id_maba='$id'";
+    
+    if (mysqli_query($koneksi, $query)) {
+        echo json_encode(['success' => true, 'status' => $status]);
+    } else {
+        echo json_encode(['success' => false, 'message' => mysqli_error($koneksi)]);
+    }
+    exit();
+}
+
+// ========== PERBAIKAN QUERY ==========
+// Ambil data mahasiswa yang:
+// 1. SUDAH MENGISI DATA LENGKAP (sudah upload dokumen)
+// 2. SUDAH MELAKUKAN TES (punya hasil tes)
+// 3. STATUSNYA MASIH PENDING atau NULL
+
+$data = mysqli_query($koneksi, "SELECT c.*, 
+    (SELECT nilai FROM hasil_tes WHERE id_maba = c.id_maba ORDER BY tanggal_tes DESC LIMIT 1) as nilai_tes,
+    (SELECT status_lulus FROM hasil_tes WHERE id_maba = c.id_maba ORDER BY tanggal_tes DESC LIMIT 1) as status_lulus_tes
+    FROM calon_maba c 
+    WHERE (c.status IS NULL OR c.status = 'pending')
+    AND EXISTS (SELECT 1 FROM hasil_tes WHERE id_maba = c.id_maba)
+    ORDER BY c.id_maba DESC");
+
+// Debug: Cek jumlah data
+// echo "Jumlah data: " . mysqli_num_rows($data); // Uncomment untuk debug
 ?>
 
 <!DOCTYPE html>
@@ -19,34 +77,19 @@ $data = mysqli_query($koneksi, "SELECT * FROM calon_maba WHERE status='pending' 
     --bg-primary: linear-gradient(135deg, #0a0c15 0%, #0f172a 50%, #1a1e2f 100%);
     --card-bg: linear-gradient(135deg, rgba(15,23,42,0.85), rgba(26,30,47,0.85));
     --accent: #22c55e;
-    --accent-light: #4ade80;
-    --accent-dark: #10b981;
     --text-primary: #f1f5f9;
     --text-secondary: #94a3b8;
     --border-glow: rgba(34,197,94,0.2);
 }
 
-body.dark {
-    --bg-primary: linear-gradient(135deg, #020617 0%, #0f172a 55%, #020617 100%);
-    --card-bg: linear-gradient(135deg, rgba(2,6,23,0.85), rgba(15,23,42,0.85));
-    --text-primary: #e5e7eb;
-    --text-secondary: #64748b;
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
     font-family: 'Inter', sans-serif;
     background: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
-    position: relative;
     overflow-x: hidden;
-    transition: all 0.35s ease;
 }
 
 body::before {
@@ -56,13 +99,11 @@ body::before {
     left: 0;
     right: 0;
     bottom: 0;
-    background: radial-gradient(circle at 20% 50%, rgba(34,197,94,0.08) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(16,185,129,0.08) 0%, transparent 50%);
+    background: radial-gradient(circle at 20% 50%, rgba(34,197,94,0.08) 0%, transparent 50%);
     pointer-events: none;
     z-index: 0;
 }
 
-/* TOPBAR */
 .topbar {
     position: fixed;
     top: 20px;
@@ -79,7 +120,6 @@ body::before {
     z-index: 1000;
     box-shadow: 0 15px 35px rgba(0,0,0,0.3);
     border: 1px solid var(--border-glow);
-    transition: all 0.3s ease;
 }
 
 .nav-link {
@@ -92,9 +132,9 @@ body::before {
     gap: 10px;
     padding: 10px 24px;
     border-radius: 40px;
-    transition: all 0.3s ease;
     background: rgba(34,197,94,0.05);
     border: 1px solid transparent;
+    transition: all 0.3s ease;
 }
 
 .nav-link:hover {
@@ -102,10 +142,6 @@ body::before {
     border-color: rgba(34,197,94,0.3);
     transform: translateY(-2px);
     color: #22c55e;
-}
-
-.nav-link i {
-    font-size: 1.2rem;
 }
 
 .nav-link.active {
@@ -128,7 +164,6 @@ body::before {
     justify-content: center;
     border-radius: 50%;
     transition: all 0.3s ease;
-    border: 1px solid rgba(34,197,94,0.3);
 }
 
 .theme-toggle:hover {
@@ -136,27 +171,13 @@ body::before {
     background: rgba(34,197,94,0.2);
 }
 
-/* MAIN CONTENT */
 .main-content {
     margin-left: 280px;
     padding: 110px 30px 40px;
     position: relative;
     z-index: 1;
-    animation: slideIn 0.5s ease-out;
 }
 
-@keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* CONTENT BOX */
 .content-box {
     background: var(--card-bg);
     backdrop-filter: blur(10px);
@@ -164,15 +185,8 @@ body::before {
     padding: 32px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.3);
     border: 1px solid var(--border-glow);
-    transition: all 0.3s ease;
 }
 
-.content-box:hover {
-    border-color: rgba(34,197,94,0.4);
-    box-shadow: 0 25px 45px rgba(34,197,94,0.1);
-}
-
-/* HEADER */
 .page-title {
     font-weight: 800;
     font-size: 1.8rem;
@@ -180,31 +194,19 @@ body::before {
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    margin-bottom: 5px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 
-.page-sub {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    margin-bottom: 0;
-}
-
-/* EXPORT BUTTON */
 .btn-export {
     background: linear-gradient(135deg, #22c55e, #10b981);
     color: white;
     font-weight: 600;
     padding: 10px 24px;
     border-radius: 40px;
-    border: none;
-    transition: all 0.3s ease;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     text-decoration: none;
+    transition: all 0.3s ease;
 }
 
 .btn-export:hover {
@@ -213,7 +215,6 @@ body::before {
     color: white;
 }
 
-/* TABLE */
 .table-wrap {
     overflow-x: auto;
     border-radius: 20px;
@@ -233,27 +234,14 @@ th {
     padding: 16px 12px;
     text-align: center;
     border-bottom: 2px solid rgba(34,197,94,0.2);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 td {
     padding: 14px 12px;
     border-bottom: 1px solid rgba(255,255,255,0.05);
     vertical-align: middle;
-    color: var(--text-primary);
 }
 
-tbody tr {
-    transition: all 0.2s ease;
-}
-
-tbody tr:hover {
-    background: linear-gradient(90deg, rgba(34,197,94,0.08), transparent);
-}
-
-/* STATUS BADGE */
 .badge-status {
     display: inline-flex;
     align-items: center;
@@ -262,37 +250,46 @@ tbody tr:hover {
     border-radius: 30px;
     font-size: 0.7rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
 }
 
 .status-pending {
-    background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.1));
+    background: rgba(245,158,11,0.2);
     color: #fbbf24;
     border: 1px solid rgba(245,158,11,0.3);
 }
 
 .status-diterima {
-    background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(16,185,129,0.1));
+    background: rgba(34,197,94,0.2);
     color: #4ade80;
     border: 1px solid rgba(34,197,94,0.3);
 }
 
 .status-ditolak {
-    background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(239,68,68,0.1));
+    background: rgba(239,68,68,0.2);
     color: #f87171;
     border: 1px solid rgba(239,68,68,0.3);
 }
 
-/* ACTION BUTTONS */
+.status-lulus {
+    background: rgba(34,197,94,0.2);
+    color: #4ade80;
+    border: 1px solid rgba(34,197,94,0.3);
+}
+
+.status-tidak-lulus {
+    background: rgba(239,68,68,0.2);
+    color: #f87171;
+    border: 1px solid rgba(239,68,68,0.3);
+}
+
 .action-buttons {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
-.btn-accept, .btn-reject {
+.btn-accept, .btn-reject, .btn-view {
     padding: 8px 18px;
     border-radius: 30px;
     font-size: 0.75rem;
@@ -308,7 +305,6 @@ tbody tr:hover {
 .btn-accept {
     background: linear-gradient(135deg, #22c55e, #10b981);
     color: white;
-    box-shadow: 0 2px 8px rgba(34,197,94,0.3);
 }
 
 .btn-accept:hover {
@@ -319,7 +315,6 @@ tbody tr:hover {
 .btn-reject {
     background: linear-gradient(135deg, #ef4444, #dc2626);
     color: white;
-    box-shadow: 0 2px 8px rgba(239,68,68,0.3);
 }
 
 .btn-reject:hover {
@@ -331,15 +326,6 @@ tbody tr:hover {
     background: rgba(34,197,94,0.1);
     border: 1px solid rgba(34,197,94,0.3);
     color: #22c55e;
-    padding: 8px 14px;
-    border-radius: 30px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
 }
 
 .btn-view:hover {
@@ -347,7 +333,6 @@ tbody tr:hover {
     transform: translateY(-2px);
 }
 
-/* EMPTY STATE */
 .empty-state {
     text-align: center;
     padding: 60px 20px;
@@ -365,7 +350,6 @@ tbody tr:hover {
     font-size: 1rem;
 }
 
-/* USER INITIAL */
 .user-initial {
     width: 32px;
     height: 32px;
@@ -380,7 +364,6 @@ tbody tr:hover {
     flex-shrink: 0;
 }
 
-/* MODAL */
 .modal-box {
     position: fixed;
     inset: 0;
@@ -390,36 +373,17 @@ tbody tr:hover {
     align-items: center;
     justify-content: center;
     z-index: 10000;
-    animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
 }
 
 .modal-card {
     background: linear-gradient(135deg, #0f172a, #1a1e2f);
     border: 1px solid rgba(34,197,94,0.3);
     border-radius: 32px;
-    padding: 0;
     width: 900px;
     max-width: 95%;
     max-height: 85vh;
     overflow: hidden;
     box-shadow: 0 30px 60px rgba(0,0,0,0.5);
-    animation: modalPop 0.3s ease;
-}
-
-@keyframes modalPop {
-    from {
-        transform: scale(0.95);
-        opacity: 0;
-    }
-    to {
-        transform: scale(1);
-        opacity: 1;
-    }
 }
 
 .modal-header {
@@ -448,9 +412,6 @@ tbody tr:hover {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     cursor: pointer;
     transition: all 0.3s ease;
 }
@@ -481,6 +442,7 @@ tbody tr:hover {
     border-radius: 30px;
     padding: 10px 28px;
     font-weight: 600;
+    cursor: pointer;
     transition: all 0.3s ease;
 }
 
@@ -489,69 +451,48 @@ tbody tr:hover {
     box-shadow: 0 5px 15px rgba(239,68,68,0.4);
 }
 
-/* RESPONSIVE */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.detail-card {
+    background: rgba(255,255,255,0.03);
+    border-radius: 20px;
+    padding: 18px;
+    border: 1px solid rgba(34,197,94,0.1);
+}
+
+.detail-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: #22c55e;
+    font-weight: 600;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(34,197,94,0.2);
+    padding-bottom: 6px;
+}
+
+.detail-value {
+    font-size: 0.9rem;
+    font-weight: 500;
+    word-break: break-word;
+    color: var(--text-primary);
+}
+
 @media (max-width: 1200px) {
-    .main-content {
-        margin-left: 0;
-        padding: 100px 20px 30px;
-    }
-    
-    .topbar {
-        left: 20px;
-        right: 20px;
-    }
+    .main-content { margin-left: 0; padding: 100px 20px 30px; }
+    .topbar { left: 20px; right: 20px; }
 }
 
 @media (max-width: 768px) {
-    .topbar {
-        padding: 8px 16px;
-        gap: 10px;
-    }
-    
-    .nav-link {
-        padding: 6px 12px;
-        font-size: 12px;
-    }
-    
-    .nav-link span {
-        display: none;
-    }
-    
-    .nav-link i {
-        font-size: 1.1rem;
-        margin: 0;
-    }
-    
-    .theme-toggle {
-        width: 35px;
-        height: 35px;
-        right: 12px;
-    }
-    
-    .content-box {
-        padding: 20px;
-    }
-    
-    .page-title {
-        font-size: 1.3rem;
-    }
-    
-    th, td {
-        padding: 10px 8px;
-        font-size: 0.7rem;
-    }
-    
-    .btn-accept, .btn-reject, .btn-view {
-        padding: 5px 10px;
-        font-size: 0.65rem;
-    }
-    
-    .action-buttons {
-        gap: 5px;
-    }
+    .detail-grid { grid-template-columns: 1fr; }
+    .action-buttons { flex-direction: column; align-items: center; }
+    .topbar .nav-link span { display: none; }
+    .topbar .nav-link i { margin: 0; }
 }
 
-/* SCROLLBAR */
 ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -566,10 +507,6 @@ tbody tr:hover {
     background: linear-gradient(135deg, #22c55e, #10b981);
     border-radius: 10px;
 }
-
-::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(135deg, #10b981, #059669);
-}
 </style>
 </head>
 
@@ -577,7 +514,6 @@ tbody tr:hover {
 
 <?php include 'sidebar.php'; ?>
 
-<!-- TOPBAR -->
 <div class="topbar">
     <a href="kelola_maba.php" class="nav-link">
         <i class="bi bi-people-fill"></i>
@@ -587,12 +523,11 @@ tbody tr:hover {
         <i class="bi bi-check2-circle"></i>
         <span>Konfirmasi Maba</span>
     </a>
-    <div class="theme-toggle" onclick="toggleTheme()" title="Mode Gelap / Terang">
+    <div class="theme-toggle" onclick="toggleTheme()">
         <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
     </div>
 </div>
 
-<!-- MAIN CONTENT -->
 <div class="main-content">
     <div class="content-box">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -600,9 +535,7 @@ tbody tr:hover {
                 <div class="page-title">
                     <i class="bi bi-check2-circle me-2"></i>Konfirmasi Calon Mahasiswa
                 </div>
-                <div class="page-sub">
-                    <i class="bi bi-info-circle-fill me-1"></i>Klik ACC untuk menerima atau Tolak untuk menolak pendaftaran
-                </div>
+                <div class="text-secondary">Calon mahasiswa yang sudah mengikuti tes dan menunggu konfirmasi</div>
             </div>
             <a href="export_konfirmasi_maba.php" class="btn-export">
                 <i class="bi bi-file-earmark-excel-fill"></i> Export Excel
@@ -611,15 +544,16 @@ tbody tr:hover {
 
         <div class="table-wrap">
             <?php if(mysqli_num_rows($data) > 0): ?>
-            <table>
+            <table class="table">
                 <thead>
                     <tr>
                         <th width="60">No</th>
                         <th>Nama Lengkap</th>
                         <th>Email</th>
-                        <th>Jurusan Pilihan</th>
+                        <th>Jurusan</th>
+                        <th>Hasil Tes</th>
                         <th>Status</th>
-                        <th width="260">Aksi</th>
+                        <th width="280">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -637,17 +571,32 @@ tbody tr:hover {
                         <td><?= htmlspecialchars($row['email']) ?></td>
                         <td><?= htmlspecialchars($row['jurusan']) ?></td>
                         <td class="text-center">
+                            <?php if($row['nilai_tes']): ?>
+                                <span class="badge-status <?= $row['status_lulus_tes'] == 'lulus' ? 'status-lulus' : 'status-tidak-lulus' ?>">
+                                    <i class="bi bi-<?= $row['status_lulus_tes'] == 'lulus' ? 'check-circle-fill' : 'x-circle-fill' ?>"></i>
+                                    <?= $row['nilai_tes'] ?> (<?= $row['status_lulus_tes'] == 'lulus' ? 'LULUS' : 'TIDAK LULUS' ?>)
+                                </span>
+                            <?php else: ?>
+                                <span class="badge-status status-pending">
+                                    <i class="bi bi-hourglass-split"></i> BELUM TES
+                                </span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="text-center">
                             <span class="badge-status status-pending" id="status<?= $row['id_maba'] ?>">
-                                <i class="bi bi-hourglass-split"></i> Pending
+                                <i class="bi bi-hourglass-split"></i> MENUNGGU
                             </span>
                         </td>
                         <td>
                             <div class="action-buttons">
+                                <button class="btn-view" onclick="viewDetail(<?= $row['id_maba'] ?>)">
+                                    <i class="bi bi-eye-fill"></i> Detail
+                                </button>
                                 <button class="btn-accept" onclick="updateStatus(<?= $row['id_maba'] ?>, 'diterima', '<?= addslashes($row['nama']) ?>')">
-                                    <i class="bi bi-check-circle-fill"></i> ACC
+                                    <i class="bi bi-check-circle-fill"></i> TERIMA
                                 </button>
                                 <button class="btn-reject" onclick="updateStatus(<?= $row['id_maba'] ?>, 'ditolak', '<?= addslashes($row['nama']) ?>')">
-                                    <i class="bi bi-x-circle-fill"></i> Tolak
+                                    <i class="bi bi-x-circle-fill"></i> TOLAK
                                 </button>
                             </div>
                         </td>
@@ -658,22 +607,25 @@ tbody tr:hover {
             <?php else: ?>
             <div class="empty-state">
                 <i class="bi bi-inbox"></i>
-                <p>Belum ada calon mahasiswa dengan status pending</p>
-                <small class="text-secondary">Semua pendaftaran telah diproses</small>
+                <p>Belum ada calon mahasiswa yang perlu dikonfirmasi</p>
+                <small class="text-secondary">Pastikan:</small>
+                <ul class="text-secondary mt-2 text-start" style="display: inline-block; text-align: left;">
+                    <li>Mahasiswa sudah mengisi data lengkap</li>
+                    <li>Mahasiswa sudah mengikuti tes online</li>
+                    <li>Status mahasiswa masih PENDING</li>
+                </ul>
             </div>
             <?php endif; ?>
         </div>
     </div>
 </div>
 
-<!-- MODAL DETAIL -->
+<!-- Modal Detail -->
 <div class="modal-box" id="modalDetail">
     <div class="modal-card">
         <div class="modal-header">
             <h3><i class="bi bi-person-badge-fill me-2"></i>Detail Calon Mahasiswa</h3>
-            <button class="modal-close-header" onclick="closeModal()">
-                <i class="bi bi-x-lg"></i>
-            </button>
+            <button class="modal-close-header" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
         </div>
         <div class="modal-body" id="modalDetailContent">
             <div class="text-center py-4">
@@ -684,9 +636,7 @@ tbody tr:hover {
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn-modal-close" onclick="closeModal()">
-                <i class="bi bi-x-circle-fill me-1"></i> Tutup
-            </button>
+            <button class="btn-modal-close" onclick="closeModal()"><i class="bi bi-x-circle-fill me-1"></i> Tutup</button>
         </div>
     </div>
 </div>
@@ -704,66 +654,61 @@ function toggleTheme() {
 
 function updateStatus(id, status, nama) {
     const actionText = status === 'diterima' ? 'menerima' : 'menolak';
-    const confirmText = `Apakah Anda yakin ingin ${actionText} pendaftaran ${nama}?`;
     
     Swal.fire({
         title: 'Konfirmasi',
-        text: confirmText,
+        html: `Apakah Anda yakin ingin <strong>${actionText}</strong> pendaftaran <strong>${nama}</strong>?`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: status === 'diterima' ? '#22c55e' : '#ef4444',
         cancelButtonColor: '#64748b',
-        confirmButtonText: status === 'diterima' ? 'Ya, Terima' : 'Ya, Tolak',
-        cancelButtonText: 'Batal',
+        confirmButtonText: status === 'diterima' ? '<i class="bi bi-check-circle-fill me-1"></i> Ya, Terima' : '<i class="bi bi-x-circle-fill me-1"></i> Ya, Tolak',
+        cancelButtonText: '<i class="bi bi-x me-1"></i> Batal',
         background: 'linear-gradient(135deg, #0f172a, #1a1e2f)',
         color: '#f1f5f9'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch('ajax_update_status.php', {
+            Swal.fire({
+                title: 'Memproses...',
+                text: 'Sedang mengupdate status',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            fetch('konfirmasi.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `id=${id}&status=${status}`
+                body: `ajax=1&id=${id}&status=${status}`
             })
             .then(res => res.json())
             .then(res => {
                 if (res.success) {
-                    const badge = document.getElementById('status' + id);
                     const row = document.getElementById('row' + id);
-                    
-                    if (status === 'diterima') {
-                        badge.className = 'badge-status status-diterima';
-                        badge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Diterima';
-                    } else {
-                        badge.className = 'badge-status status-ditolak';
-                        badge.innerHTML = '<i class="bi bi-x-circle-fill"></i> Ditolak';
-                    }
-                    
-                    // Sembunyikan tombol aksi
-                    const actionCell = row.querySelector('td:last-child');
-                    actionCell.innerHTML = `
-                        <div class="action-buttons">
-                            <button class="btn-view" onclick="viewDetail(${id})">
-                                <i class="bi bi-eye-fill"></i> Detail
-                            </button>
-                            <span class="badge-status ${status === 'diterima' ? 'status-diterima' : 'status-ditolak'}">
-                                <i class="bi bi-${status === 'diterima' ? 'check-circle-fill' : 'x-circle-fill'}"></i>
-                                ${status === 'diterima' ? 'Sudah Diterima' : 'Sudah Ditolak'}
-                            </span>
-                        </div>
-                    `;
+                    if (row) row.remove();
                     
                     Swal.fire({
                         title: 'Berhasil!',
-                        text: `Status pendaftaran ${nama} berhasil diubah menjadi ${status === 'diterima' ? 'DITERIMA' : 'DITOLAK'}`,
+                        html: `Status pendaftaran <strong>${nama}</strong> berhasil diubah menjadi <strong>${status === 'diterima' ? 'DITERIMA' : 'DITOLAK'}</strong>`,
                         icon: 'success',
                         confirmButtonColor: '#22c55e',
                         background: 'linear-gradient(135deg, #0f172a, #1a1e2f)',
-                        color: '#f1f5f9'
+                        color: '#f1f5f9',
+                        timer: 2000,
+                        showConfirmButton: false
                     });
+                    
+                    setTimeout(() => {
+                        const tbody = document.querySelector('tbody');
+                        if (tbody && tbody.children.length === 0) {
+                            location.reload();
+                        }
+                    }, 500);
                 } else {
                     Swal.fire({
                         title: 'Gagal!',
-                        text: 'Gagal mengupdate status. Silakan coba lagi.',
+                        text: res.message || 'Gagal mengupdate status. Silakan coba lagi.',
                         icon: 'error',
                         confirmButtonColor: '#22c55e',
                         background: 'linear-gradient(135deg, #0f172a, #1a1e2f)',
@@ -799,7 +744,7 @@ function viewDetail(id) {
         </div>
     `;
     
-    fetch('detail_maba.php?id=' + id)
+    fetch('get_maba_detail.php?id=' + id)
         .then(res => res.text())
         .then(html => {
             modalContent.innerHTML = html;
@@ -818,18 +763,12 @@ function closeModal() {
     document.getElementById('modalDetail').style.display = 'none';
 }
 
-// Tutup modal dengan tombol ESC
 document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeModal();
-    }
+    if (e.key === 'Escape') closeModal();
 });
 
-// Tutup modal jika klik di luar konten
 document.getElementById('modalDetail').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeModal();
-    }
+    if (e.target === this) closeModal();
 });
 </script>
 
