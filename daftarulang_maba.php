@@ -51,15 +51,15 @@ $email = $data['email'] ?? '-';
 
 function getFakultas($jurusan) {
     $fakultas = [
-        'Teknik Informatika' => 'Fakultas Teknik dan Ilmu Komputer',
-        'Sistem Informasi' => 'Fakultas Teknik dan Ilmu Komputer',
-        'Teknik Elektro' => 'Fakultas Teknik dan Ilmu Komputer',
-        'Teknik Mesin' => 'Fakultas Teknik dan Ilmu Komputer',
-        'Manajemen' => 'Fakultas Ekonomi dan Bisnis',
-        'Akuntansi' => 'Fakultas Ekonomi dan Bisnis',
-        'Hukum' => 'Fakultas Hukum',
-        'Psikologi' => 'Fakultas Psikologi dan Pendidikan',
-        'Pendidikan Guru' => 'Fakultas Psikologi dan Pendidikan',
+        'Teknik Informatika' => 'FTIK',
+        'Sistem Informasi' => 'FTIK',
+        'Teknik Elektro' => 'FTIK',
+        'Teknik Mesin' => 'FTIK',
+        'Manajemen' => 'FEB',
+        'Akuntansi' => 'FEB',
+        'Hukum' => 'FH',
+        'Psikologi' => 'FPP',
+        'Pendidikan Guru' => 'FPP',
     ];
     return $fakultas[$jurusan] ?? 'Fakultas Lainnya';
 }
@@ -134,8 +134,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
     <title>Daftar Ulang - Universitas Mitra Pendidikan Nusantara</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -364,100 +362,172 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         }
         .alert-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #22c55e; }
         .alert-error { background: #ffebee; color: #c62828; border-left: 4px solid #ef4444; }
+        
+        /* KTM Ukuran KTP (85.6mm x 53.98mm) */
         .ktm-card {
-            background: linear-gradient(135deg, #0f172a 0%, #1a1e2f 100%);
-            border-radius: 20px;
-            padding: 25px;
-            color: white;
-            position: relative;
+            width: 340px;
+            background: #fff;
+            border-radius: 10px;
             overflow: hidden;
-            border: 1px solid rgba(34,197,94,0.3);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border: 1px solid #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        .ktm-card::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(34,197,94,0.15) 0%, transparent 70%);
-            pointer-events: none;
-        }
+        
         .ktm-header {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            border-bottom: 2px solid rgba(34,197,94,0.3);
-            padding-bottom: 15px;
-            margin-bottom: 20px;
+            background: #0f172a;
+            padding: 10px 12px;
+            text-align: center;
+            border-bottom: 2px solid #22c55e;
         }
-        .ktm-logo {
-            width: 60px;
-            height: 60px;
-            background: #22c55e;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 30px;
-        }
-        .ktm-title { flex: 1; }
-        .ktm-title h3 { font-weight: 800; margin: 0; font-size: 1.2rem; }
-        .ktm-title p { margin: 3px 0 0; opacity: 0.8; font-size: 0.7rem; }
-        .ktm-body { display: flex; gap: 20px; margin-bottom: 20px; }
-        .ktm-photo { width: 130px; flex-shrink: 0; }
-        .ktm-photo .photo-frame {
-            width: 120px;
-            height: 150px;
-            background: white;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 3px solid #22c55e;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        .ktm-photo .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
-        .ktm-photo .qr-code { margin-top: 10px; text-align: center; }
-        .ktm-photo .qr-code #qrcode { display: inline-block; background: white; padding: 5px; border-radius: 8px; }
-        .ktm-info { flex: 1; }
-        .ktm-info-item {
-            margin-bottom: 12px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            padding-bottom: 8px;
-        }
-        .ktm-info-label {
-            font-size: 0.65rem;
-            text-transform: uppercase;
-            opacity: 0.6;
+        
+        .ktm-header h4 {
+            color: #22c55e;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 0;
             letter-spacing: 1px;
         }
-        .ktm-info-value { font-size: 0.9rem; font-weight: 600; }
-        .ktm-info-value.nim { font-family: monospace; font-size: 1rem; color: #22c55e; }
+        
+        .ktm-header p {
+            color: #94a3b8;
+            font-size: 7px;
+            margin: 2px 0 0;
+        }
+        
+        .ktm-body {
+            padding: 10px 12px;
+            display: flex;
+            gap: 10px;
+            background: white;
+        }
+        
+        .ktm-photo {
+            flex-shrink: 0;
+        }
+        
+        .photo-frame {
+            width: 70px;
+            height: 90px;
+            background: #f1f5f9;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid #22c55e;
+        }
+        
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .ktm-info {
+            flex: 1;
+        }
+        
+        .info-row {
+            margin-bottom: 5px;
+        }
+        
+        .info-label {
+            font-size: 6px;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 0.3px;
+            font-weight: 600;
+        }
+        
+        .info-value {
+            font-size: 9px;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+        
+        .info-value.nim {
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            color: #22c55e;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        
+        .info-value.nama {
+            font-size: 10px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        
         .ktm-footer {
+            background: #f8fafc;
+            padding: 6px 12px;
+            border-top: 1px solid #e2e8f0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 20px;
-            padding-top: 15px;
-            border-top: 1px solid rgba(34,197,94,0.3);
-            font-size: 0.65rem;
-            opacity: 0.7;
         }
-        .ktm-signature { text-align: center; }
-        .ktm-signature-line { width: 120px; height: 2px; background: #22c55e; margin: 5px auto; }
+        
+        .footer-left {
+            font-size: 5px;
+            color: #475569;
+            line-height: 1.3;
+        }
+        
+        .footer-left i {
+            font-size: 5px;
+            color: #22c55e;
+            margin-right: 2px;
+        }
+        
+        .footer-center {
+            text-align: center;
+        }
+        
+        .signature-line {
+            width: 50px;
+            height: 1px;
+            background: #22c55e;
+            margin: 2px auto;
+        }
+        
+        .signature-name {
+            font-size: 6px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        
+        .signature-title {
+            font-size: 5px;
+            color: #64748b;
+        }
+        
+        .footer-right {
+            text-align: right;
+        }
+        
+        .validity-year {
+            font-size: 9px;
+            font-weight: 700;
+            color: #22c55e;
+        }
+        
+        .validity-label {
+            font-size: 5px;
+            color: #64748b;
+        }
+        
         @media print {
             body { background: white; padding: 0; }
-            .upload-section, .footer-custom .btn-back, .btn-ktm, .btn-back, .modal, .modal-backdrop { display: none !important; }
+            .upload-section, .footer-custom .btn-back, .btn-ktm, .btn-back, .modal-backdrop, .btn-submit, .file-input-wrapper, .modal .text-center button { display: none !important; }
             .card-custom { border: 2px solid #22c55e; box-shadow: none; }
-            .ktm-card { box-shadow: none; border: 1px solid #22c55e; page-break-inside: avoid; break-inside: avoid; }
+            .ktm-card { box-shadow: none; break-inside: avoid; margin: 0 auto; }
         }
+        
         @media (max-width: 768px) {
             .data-grid { grid-template-columns: repeat(2, 1fr); }
             .dokumen-grid { grid-template-columns: 1fr; }
             .profile-section { flex-direction: column; align-items: center; text-align: center; }
             .status-badge { margin: 8px auto 0; }
-            .ktm-body { flex-direction: column; align-items: center; text-align: center; }
-            .ktm-footer { flex-direction: column; gap: 10px; text-align: center; }
         }
     </style>
 </head>
@@ -565,7 +635,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                     <div class="rekening-info">
                         <div class="rekening-row"><span class="bank-name"><i class="bi bi-bank"></i> Bank BCA</span><span class="bank-number">123 456 7890</span></div>
                         <div class="rekening-row"><span class="bank-name"><i class="bi bi-bank2"></i> Bank Mandiri</span><span class="bank-number">987 654 3210</span></div>
-                        <div class="rekening-row" style="justify-content: center; margin-top: 10px;"><span class="nominal">Nominal: Rp 5.000.000 (Lima Juta Rupiah)</span></div>
+                        <div class="rekening-row" style="justify-content: center; margin-top: 10px;"><span class="nominal">Nominal: Rp 5.000.000</span></div>
                     </div>
                     <form action="" method="POST" enctype="multipart/form-data">
                         <input type="hidden" name="action" value="upload_bukti">
@@ -589,17 +659,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
     </div>
 </div>
 
-<div class="modal fade" id="ktmModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content" style="background: transparent; border: none;">
+<!-- Modal KTM Ukuran KTP -->
+<div class="modal fade" id="ktmModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
+        <div class="modal-content" style="background: transparent; border: none; box-shadow: none;">
             <div class="ktm-card" id="ktmPrintArea">
                 <div class="ktm-header">
-                    <div class="ktm-logo"><i class="bi bi-mortarboard-fill"></i></div>
-                    <div class="ktm-title">
-                        <h3>KARTU TANDA MAHASISWA</h3>
-                        <p>UNIVERSITAS MITRA PENDIDIKAN NUSANTARA</p>
-                        <p style="font-size: 0.6rem;">Terakreditasi BAN-PT | SK No. 123/SK/BAN-PT/Akred/2024</p>
-                    </div>
+                    <h4>KARTU TANDA MAHASISWA</h4>
+                    <p>UNIVERSITAS MITRA PENDIDIKAN NUSANTARA</p>
                 </div>
                 <div class="ktm-body">
                     <div class="ktm-photo">
@@ -607,37 +674,58 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                             <?php if ($foto_exists): ?>
                                 <img src="uploads/foto/<?php echo $foto; ?>" alt="Foto" id="ktm-photo-img">
                             <?php else: ?>
-                                <div style="width:100%; height:100%; background: #1a1e2f; display: flex; align-items: center; justify-content: center;">
-                                    <i class="bi bi-person-fill" style="font-size: 3rem; color: #22c55e;"></i>
+                                <div style="width:100%; height:100%; background: #e2e8f0; display: flex; align-items: center; justify-content: center;">
+                                    <i class="bi bi-person-fill" style="font-size: 28px; color: #94a3b8;"></i>
                                 </div>
                             <?php endif; ?>
                         </div>
-                        <div class="qr-code" id="qrcode-container"></div>
                     </div>
                     <div class="ktm-info">
-                        <div class="ktm-info-item"><div class="ktm-info-label">Nama Lengkap</div><div class="ktm-info-value" id="ktm-name"><?php echo htmlspecialchars($nama); ?></div></div>
-                        <div class="ktm-info-item"><div class="ktm-info-label">NIM (Nomor Induk Mahasiswa)</div><div class="ktm-info-value nim" id="ktm-nim"><?php echo $nim ?: 'NIM akan digenerate'; ?></div></div>
-                        <div class="ktm-info-item"><div class="ktm-info-label">Program Studi / Jurusan</div><div class="ktm-info-value" id="ktm-major"><?php echo htmlspecialchars($jurusan); ?></div></div>
-                        <div class="ktm-info-item"><div class="ktm-info-label">Fakultas</div><div class="ktm-info-value" id="ktm-faculty"><?php echo $fakultas; ?></div></div>
-                        <div class="ktm-info-item"><div class="ktm-info-label">Tempat, Tanggal Lahir</div><div class="ktm-info-value" id="ktm-birth"><?php echo htmlspecialchars($tempat_lahir) . ', ' . $tanggal_lahir; ?></div></div>
-                        <div class="ktm-info-item"><div class="ktm-info-label">Masa Berlaku</div><div class="ktm-info-value" id="ktm-validity"><?php echo $tahun_masuk . ' - ' . $tahun_lulus; ?></div></div>
+                        <div class="info-row">
+                            <div class="info-label">NIM</div>
+                            <div class="info-value nim" id="ktm-nim"><?php echo $nim ?: 'NIM akan digenerate'; ?></div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">Nama</div>
+                            <div class="info-value nama" id="ktm-name"><?php echo htmlspecialchars($nama); ?></div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">Jurusan</div>
+                            <div class="info-value" id="ktm-major"><?php echo htmlspecialchars($jurusan); ?></div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">Fakultas</div>
+                            <div class="info-value" id="ktm-faculty"><?php echo $fakultas; ?></div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">Tempat/Tgl Lahir</div>
+                            <div class="info-value" id="ktm-birth"><?php echo htmlspecialchars($tempat_lahir) . ', ' . $tanggal_lahir; ?></div>
+                        </div>
                     </div>
                 </div>
                 <div class="ktm-footer">
-                    <div><i class="bi bi-geo-alt-fill"></i> Jl. Pendidikan No. 123, Bandung<br><i class="bi bi-telephone-fill"></i> (022) 1234567 | <i class="bi bi-envelope-fill"></i> info@umpn.ac.id</div>
-                    <div class="ktm-signature"><div>Rektor,</div><div class="ktm-signature-line"></div><div><strong>Prof. Dr. H. Ahmad Riansyah, M.Sc.</strong></div><div>NIDN. 1234567890</div></div>
+                    <div class="footer-left">
+                        <i class="bi bi-geo-alt-fill"></i> Jl. Pendidikan No. 123, Bandung
+                    </div>
+                    <div class="footer-right">
+                        <div class="validity-year"><?php echo $tahun_masuk; ?>-<?php echo $tahun_lulus; ?></div>
+                        <div class="validity-label">Masa Studi</div>
+                    </div>
                 </div>
             </div>
             <div class="text-center mt-3">
-                <button class="btn btn-success" onclick="printKTM()" style="margin-right: 10px;"><i class="bi bi-printer"></i> Cetak KTM</button>
-                <button class="btn btn-secondary" data-bs-dismiss="modal"><i class="bi bi-x-circle"></i> Tutup</button>
+                <button class="btn btn-success btn-sm" onclick="printKTM()" style="border-radius: 20px; padding: 6px 20px; margin-right: 8px;">
+                    <i class="bi bi-printer"></i> Cetak
+                </button>
+                <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" style="border-radius: 20px; padding: 6px 20px;">
+                    <i class="bi bi-x-circle"></i> Tutup
+                </button>
             </div>
         </div>
     </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
     const fileInput = document.getElementById('bukti_transfer');
     const filenameDiv = document.getElementById('filename');
@@ -659,7 +747,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
     }
     
     let ktmModal;
-    let qrcode = null;
     
     function showKTM() {
         document.getElementById('ktm-name').innerText = document.getElementById('full-name')?.innerText || '<?php echo htmlspecialchars($nama); ?>';
@@ -669,13 +756,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         document.getElementById('ktm-birth').innerText = document.getElementById('birth-place')?.innerText || '<?php echo htmlspecialchars($tempat_lahir) . ", " . $tanggal_lahir; ?>';
         
         const profilePhoto = document.getElementById('profile-photo');
-        if (profilePhoto && profilePhoto.src) document.getElementById('ktm-photo-img').src = profilePhoto.src;
+        if (profilePhoto && profilePhoto.src && !profilePhoto.src.includes('bi-person-fill')) {
+            const ktmPhoto = document.getElementById('ktm-photo-img');
+            if (ktmPhoto) ktmPhoto.src = profilePhoto.src;
+        }
         
-        const nimValue = document.getElementById('nim-number')?.innerText || '<?php echo $nim ?: "NIM akan digenerate"; ?>';
-        const qrData = `NIM: ${nimValue}\nNama: ${document.getElementById('full-name')?.innerText}\nJurusan: ${document.getElementById('major')?.innerText}\nUniversitas Mitra Pendidikan Nusantara`;
-        const qrContainer = document.getElementById('qrcode-container');
-        qrContainer.innerHTML = '';
-        qrcode = new QRCode(qrContainer, { text: qrData, width: 80, height: 80, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
         ktmModal = new bootstrap.Modal(document.getElementById('ktmModal'));
         ktmModal.show();
     }
@@ -691,25 +776,127 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
                 <style>
                     * { margin: 0; padding: 0; box-sizing: border-box; }
-                    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-                    .ktm-card { background: linear-gradient(135deg, #0f172a 0%, #1a1e2f 100%); border-radius: 20px; padding: 25px; color: white; width: 750px; margin: 0 auto; border: 1px solid #22c55e; }
-                    .ktm-header { display: flex; align-items: center; gap: 15px; border-bottom: 2px solid rgba(34,197,94,0.3); padding-bottom: 15px; margin-bottom: 20px; }
-                    .ktm-logo { width: 60px; height: 60px; background: #22c55e; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; }
-                    .ktm-title h3 { font-weight: 800; margin: 0; font-size: 1.2rem; }
-                    .ktm-title p { margin: 3px 0 0; opacity: 0.8; font-size: 0.7rem; }
-                    .ktm-body { display: flex; gap: 20px; margin-bottom: 20px; }
-                    .ktm-photo { width: 130px; }
-                    .ktm-photo .photo-frame { width: 120px; height: 150px; background: white; border-radius: 12px; overflow: hidden; border: 3px solid #22c55e; }
-                    .ktm-photo .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+                    body { 
+                        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+                        background: white; 
+                        display: flex; 
+                        justify-content: center; 
+                        align-items: center; 
+                        min-height: 100vh; 
+                        padding: 20px; 
+                    }
+                    .ktm-card {
+                        width: 340px;
+                        background: #fff;
+                        border-radius: 10px;
+                        overflow: hidden;
+                        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+                        border: 1px solid #e2e8f0;
+                    }
+                    .ktm-header {
+                        background: #0f172a;
+                        padding: 10px 12px;
+                        text-align: center;
+                        border-bottom: 2px solid #22c55e;
+                    }
+                    .ktm-header h4 {
+                        color: #22c55e;
+                        font-size: 11px;
+                        font-weight: 700;
+                        margin: 0;
+                    }
+                    .ktm-header p {
+                        color: #94a3b8;
+                        font-size: 7px;
+                        margin: 2px 0 0;
+                    }
+                    .ktm-body {
+                        padding: 10px 12px;
+                        display: flex;
+                        gap: 10px;
+                        background: white;
+                    }
+                    .ktm-photo { flex-shrink: 0; }
+                    .photo-frame {
+                        width: 70px;
+                        height: 90px;
+                        background: #f1f5f9;
+                        border-radius: 6px;
+                        overflow: hidden;
+                        border: 2px solid #22c55e;
+                    }
+                    .photo-frame img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                    }
                     .ktm-info { flex: 1; }
-                    .ktm-info-item { margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
-                    .ktm-info-label { font-size: 0.65rem; text-transform: uppercase; opacity: 0.6; }
-                    .ktm-info-value { font-size: 0.9rem; font-weight: 600; }
-                    .ktm-info-value.nim { font-family: monospace; font-size: 1rem; color: #22c55e; }
-                    .ktm-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(34,197,94,0.3); font-size: 0.65rem; }
-                    .ktm-signature { text-align: center; }
-                    .ktm-signature-line { width: 120px; height: 2px; background: #22c55e; margin: 5px auto; }
-                    @media print { body { padding: 0; margin: 0; } .ktm-card { box-shadow: none; } }
+                    .info-row { margin-bottom: 5px; }
+                    .info-label {
+                        font-size: 6px;
+                        text-transform: uppercase;
+                        color: #64748b;
+                        font-weight: 600;
+                    }
+                    .info-value {
+                        font-size: 9px;
+                        font-weight: 600;
+                        color: #0f172a;
+                        line-height: 1.25;
+                    }
+                    .info-value.nim {
+                        font-family: 'Courier New', monospace;
+                        font-size: 10px;
+                        color: #22c55e;
+                        font-weight: 800;
+                    }
+                    .info-value.nama {
+                        font-size: 10px;
+                        font-weight: 700;
+                    }
+                    .ktm-footer {
+                        background: #f8fafc;
+                        padding: 6px 12px;
+                        border-top: 1px solid #e2e8f0;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    }
+                    .footer-left {
+                        font-size: 5px;
+                        color: #475569;
+                    }
+                    .footer-left i { font-size: 5px; color: #22c55e; }
+                    .footer-center { text-align: center; }
+                    .signature-line {
+                        width: 50px;
+                        height: 1px;
+                        background: #22c55e;
+                        margin: 2px auto;
+                    }
+                    .signature-name {
+                        font-size: 6px;
+                        font-weight: 600;
+                        color: #0f172a;
+                    }
+                    .signature-title {
+                        font-size: 5px;
+                        color: #64748b;
+                    }
+                    .footer-right { text-align: right; }
+                    .validity-year {
+                        font-size: 9px;
+                        font-weight: 700;
+                        color: #22c55e;
+                    }
+                    .validity-label {
+                        font-size: 5px;
+                        color: #64748b;
+                    }
+                    @media print {
+                        body { padding: 0; margin: 0; }
+                        .ktm-card { box-shadow: none; break-inside: avoid; }
+                    }
                 </style>
             </head>
             <body>${printContents}<script>window.onload = function() { window.print(); setTimeout(function() { window.close(); }, 500); }<\/script></body>

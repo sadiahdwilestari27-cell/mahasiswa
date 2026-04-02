@@ -4,6 +4,36 @@ if (isset($_SESSION['admin_login'])) {
     header("Location: dashboard_admin.php");
     exit;
 }
+
+// Deteksi file logo secara otomatis
+$logo_path = '';
+$logo_found = false;
+
+$possible_logos = [
+    'logokampus.png', 'logokampuss.png', 'logo.png', 'logo-admin.png',
+    'logo-kampus.png', 'logo_umpn.png', 'umpn-logo.png', 'logoumpn.png',
+    'logo-umpn.png', 'kampus-logo.png', 'logo-univ.png', 'logo-kampus.jpg',
+    'logo-kampus.jpeg', 'foto-kampus.png', 'logo-umpn.jpg', 'logokampus.jpg'
+];
+
+foreach ($possible_logos as $logo_file) {
+    if (file_exists($logo_file)) {
+        $logo_path = $logo_file;
+        $logo_found = true;
+        break;
+    }
+}
+
+if (!$logo_found && file_exists('assets/images/logokampus.png')) {
+    $logo_path = 'assets/images/logokampus.png';
+    $logo_found = true;
+} elseif (!$logo_found && file_exists('img/logo.png')) {
+    $logo_path = 'img/logo.png';
+    $logo_found = true;
+} elseif (!$logo_found && file_exists('images/logo.png')) {
+    $logo_path = 'images/logo.png';
+    $logo_found = true;
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -18,26 +48,14 @@ if (isset($_SESSION['admin_login'])) {
 
 <style>
 @keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(40px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes glowPulse {
-    0% {
-        box-shadow: 0 0 5px rgba(34,197,94,0.2);
-    }
-    50% {
-        box-shadow: 0 0 20px rgba(34,197,94,0.4);
-    }
-    100% {
-        box-shadow: 0 0 5px rgba(34,197,94,0.2);
-    }
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
 }
 
 @keyframes float {
@@ -63,7 +81,6 @@ body {
     overflow: hidden;
 }
 
-/* Background Effect */
 body::before {
     content: '';
     position: absolute;
@@ -72,12 +89,10 @@ body::before {
     right: 0;
     bottom: 0;
     background: radial-gradient(circle at 20% 50%, rgba(34,197,94,0.08) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(16,185,129,0.08) 0%, transparent 50%),
-                radial-gradient(circle at 40% 20%, rgba(34,197,94,0.05) 0%, transparent 50%);
+                radial-gradient(circle at 80% 80%, rgba(16,185,129,0.08) 0%, transparent 50%);
     pointer-events: none;
 }
 
-/* Animated Background Circles */
 .bg-circle {
     position: absolute;
     border-radius: 50%;
@@ -85,31 +100,10 @@ body::before {
     animation: float 8s ease-in-out infinite;
 }
 
-.circle-1 {
-    width: 400px;
-    height: 400px;
-    top: -150px;
-    right: -150px;
-    animation-delay: 0s;
-}
+.circle-1 { width: 400px; height: 400px; top: -150px; right: -150px; animation-delay: 0s; }
+.circle-2 { width: 300px; height: 300px; bottom: -100px; left: -100px; animation-delay: 2s; }
+.circle-3 { width: 200px; height: 200px; bottom: 30%; right: 20%; animation-delay: 4s; }
 
-.circle-2 {
-    width: 300px;
-    height: 300px;
-    bottom: -100px;
-    left: -100px;
-    animation-delay: 2s;
-}
-
-.circle-3 {
-    width: 200px;
-    height: 200px;
-    bottom: 30%;
-    right: 20%;
-    animation-delay: 4s;
-}
-
-/* Login Card */
 .login-container {
     width: 100%;
     max-width: 450px;
@@ -134,28 +128,71 @@ body::before {
     box-shadow: 0 30px 60px rgba(34,197,94,0.15);
 }
 
-/* Header */
 .login-header {
     text-align: center;
     margin-bottom: 35px;
 }
 
+/* LOGO LINGKARAN BULAT FULL - UKURAN DIPERKECIL */
 .logo-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
     margin-bottom: 20px;
 }
 
-.logo-img {
-    width: 100px;
-    height: 100px;
-    object-fit: contain;
-    margin-bottom: 10px;
-    filter: drop-shadow(0 5px 15px rgba(34,197,94,0.3));
+.logo-circle {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #22c55e, #10b981);
+    padding: 3px;
     transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    animation: glowPulse 2s infinite;
 }
 
-.logo-img:hover {
+.logo-circle:hover {
     transform: scale(1.05);
-    filter: drop-shadow(0 8px 20px rgba(34,197,94,0.4));
+    box-shadow: 0 0 20px rgba(34,197,94,0.6);
+}
+
+.logo-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* GAMBAR FULL TIDAK TERPOTONG */
+.logo-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+.logo-inner img:hover {
+    transform: scale(1.02);
+}
+
+.logo-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #22c55e, #10b981);
+    border-radius: 50%;
+    color: white;
+}
+
+.logo-fallback i {
+    font-size: 2.3rem;
 }
 
 .login-header h2 {
@@ -171,10 +208,8 @@ body::before {
 .login-header p {
     color: #94a3b8;
     font-size: 0.85rem;
-    margin-bottom: 0;
 }
 
-/* Form Group */
 .form-group {
     margin-bottom: 24px;
 }
@@ -191,7 +226,6 @@ body::before {
     color: #22c55e;
     font-size: 1.2rem;
     z-index: 2;
-    transition: all 0.3s ease;
 }
 
 .form-control {
@@ -215,10 +249,8 @@ body::before {
 
 .form-control::placeholder {
     color: #64748b;
-    font-weight: 400;
 }
 
-/* Password Toggle */
 .password-toggle {
     position: absolute;
     right: 18px;
@@ -237,7 +269,6 @@ body::before {
     transform: scale(1.1);
 }
 
-/* Login Button */
 .btn-login {
     width: 100%;
     padding: 14px;
@@ -278,11 +309,6 @@ body::before {
     box-shadow: 0 10px 25px rgba(34,197,94,0.4);
 }
 
-.btn-login:active {
-    transform: translateY(0);
-}
-
-/* Back Button */
 .btn-back {
     width: 100%;
     padding: 12px;
@@ -308,7 +334,6 @@ body::before {
     color: #22c55e;
 }
 
-/* Error Alert */
 .error-alert {
     background: rgba(239,68,68,0.15);
     border: 1px solid rgba(239,68,68,0.3);
@@ -323,28 +348,6 @@ body::before {
     animation: fadeInUp 0.3s ease;
 }
 
-.error-alert i {
-    font-size: 1.1rem;
-}
-
-/* Footer Links */
-.login-footer {
-    margin-top: 25px;
-    text-align: center;
-}
-
-.forgot-link {
-    color: #94a3b8;
-    text-decoration: none;
-    font-size: 0.8rem;
-    transition: all 0.3s ease;
-}
-
-.forgot-link:hover {
-    color: #22c55e;
-}
-
-/* Transition Effect */
 #loginTransition {
     position: fixed;
     inset: 0;
@@ -358,32 +361,18 @@ body::before {
     clip-path: circle(150% at 50% 100%);
 }
 
-/* Responsive */
 @media (max-width: 500px) {
-    .login-card {
-        padding: 30px 25px;
-    }
-    
-    .login-header h2 {
-        font-size: 1.5rem;
-    }
-    
-    .logo-img {
-        width: 80px;
-        height: 80px;
-    }
-    
-    .form-control {
-        padding: 12px 16px 12px 45px;
-        font-size: 0.9rem;
-    }
+    .login-card { padding: 30px 25px; }
+    .login-header h2 { font-size: 1.5rem; }
+    .logo-circle { width: 80px; height: 80px; }
+    .logo-fallback i { font-size: 2rem; }
+    .form-control { padding: 12px 16px 12px 45px; font-size: 0.9rem; }
 }
 </style>
 </head>
 
 <body>
 
-<!-- Animated Background Circles -->
 <div class="bg-circle circle-1"></div>
 <div class="bg-circle circle-2"></div>
 <div class="bg-circle circle-3"></div>
@@ -392,7 +381,19 @@ body::before {
     <div class="login-card">
         <div class="login-header">
             <div class="logo-wrapper">
-                <img src="logokampus.png" alt="Logo Universitas Mitra Pendidikan Nusantara" class="logo-img" onerror="this.src='https://via.placeholder.com/100x100/14532d/ffffff?text=UMPN'">
+                <div class="logo-circle">
+                    <div class="logo-inner">
+                        <?php if ($logo_found && !empty($logo_path)): ?>
+                            <img src="<?= htmlspecialchars($logo_path) ?>" 
+                                 alt="Logo Universitas Mitra Pendidikan Nusantara"
+                                 onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'logo-fallback\'><i class=\'bi bi-mortarboard-fill\'></i></div>'">
+                        <?php else: ?>
+                            <div class="logo-fallback">
+                                <i class="bi bi-mortarboard-fill"></i>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
             <h2>Welcome Back, Admin!</h2>
             <p>Masuk ke dashboard administrator UMPN</p>
@@ -423,7 +424,7 @@ body::before {
                 </div>
             </div>
 
-            <button type="button" class="btn-login" onclick="loginAnim()">
+            <button type="button" class="btn-login" onclick="loginAdmin()">
                 <i class="bi bi-box-arrow-in-right"></i>
                 LOGIN
             </button>
@@ -439,33 +440,23 @@ body::before {
 <div id="loginTransition"></div>
 
 <script>
-// Toggle show/hide password
 const togglePassword = document.getElementById('togglePassword');
 const passwordInput = document.getElementById('password');
-const eyeIcon = togglePassword.querySelector('i');
+if (togglePassword && passwordInput) {
+    const eyeIcon = togglePassword.querySelector('i');
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        eyeIcon.className = type === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+        passwordInput.focus();
+    });
+}
 
-togglePassword.addEventListener('click', function() {
-    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-    passwordInput.setAttribute('type', type);
-    
-    if (type === 'text') {
-        eyeIcon.className = 'bi bi-eye-slash';
-        togglePassword.setAttribute('title', 'Sembunyikan password');
-    } else {
-        eyeIcon.className = 'bi bi-eye';
-        togglePassword.setAttribute('title', 'Tampilkan password');
-    }
-    
-    passwordInput.focus();
-});
-
-// Login animation
-function loginAnim(){
+function loginAdmin(){
     const username = document.querySelector('input[name="username"]').value.trim();
     const password = document.querySelector('input[name="password"]').value.trim();
     
     if (!username || !password) {
-        // Show custom alert
         const alertDiv = document.createElement('div');
         alertDiv.className = 'error-alert';
         alertDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i><span>Harap isi username dan password!</span>';
@@ -483,17 +474,23 @@ function loginAnim(){
     }, 800);
 }
 
-// Enter key submit
 document.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') {
-        loginAnim();
-    }
+    if (e.key === 'Enter') loginAdmin();
 });
 
-// Focus on username input
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelector('input[name="username"]').focus();
 });
+
+const logoImg = document.querySelector('.logo-inner img');
+if (logoImg) {
+    logoImg.addEventListener('error', function() {
+        const innerDiv = this.parentElement;
+        if (innerDiv) {
+            innerDiv.innerHTML = '<div class="logo-fallback"><i class="bi bi-mortarboard-fill"></i></div>';
+        }
+    });
+}
 </script>
 
 </body>

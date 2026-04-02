@@ -505,7 +505,7 @@ $daftar_ulang_aktif = ($status_daftar_ulang == 'diterima');
                 </div>
                 <div>
                     <div class="fw-semibold" style="color: #f1f5f9;"><?= htmlspecialchars($maba['nama']) ?></div>
-                    <small style="color: #94a3b8;">ID: PMB<?= str_pad($maba['id_maba'], 5, '0', STR_PAD_LEFT) ?></small>
+                    <small style="color: #94a3b8;">ID Tes:<?= str_pad($maba['id_maba'], 5, '0', STR_PAD_LEFT) ?></small>
                 </div>
             </div>
             <a href="logout_maba.php" class="btn-logout">
@@ -525,13 +525,12 @@ $daftar_ulang_aktif = ($status_daftar_ulang == 'diterima');
         
         <!-- 4 STATUS CARDS -->
         <div class="dashboard-cards">
-            <!-- Card 1: Status Pendaftaran -->
             <div class="card">
                 <div class="card-body">
                     <div class="card-icon text-primary">
                         <i class="bi bi-file-earmark-text" style="color: #22c55e;"></i>
                     </div>
-                    <h5 class="card-title">Status Pendaftaran</h5>
+                    <h5 class="card-title">Status Mahasiswa</h5>
                     <span class="card-status status-<?= $maba['status'] ?? 'pending' ?>">
                         <?= strtoupper($maba['status'] ?? 'PENDING') ?>
                     </span>

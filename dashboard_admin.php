@@ -3,7 +3,7 @@ session_start();
 include 'koneksi.php';
 
 if (!isset($_SESSION['admin'])) {
-    header("Location: login_admin.php");
+    header("Location: auth/login_admin.php");
     exit();
 }
 $admin = $_SESSION['admin'];
@@ -664,7 +664,7 @@ body::before {
 
 <body>
 
-<?php include 'sidebar.php'; ?>
+<?php include 'components/sidebar.php'; ?>
 
 <div class="content">
 

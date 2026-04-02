@@ -1,6 +1,6 @@
 <?php
 session_start();
-include 'koneksi.php';
+include '../koneksi.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (password_verify($password, $data['password_hash'])) {
             $_SESSION['admin'] = $data['username'];
             $_SESSION['id_admin'] = $data['id_admin'];
-            header("Location: dashboard_admin.php");
+            header("Location: ../dashboard_admin.php");
             exit();
         } else {
             header("Location: login_admin.php?error=1");

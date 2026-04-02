@@ -59,7 +59,7 @@
         
         <!-- Logout -->
         <li class="nav-item mt-2">
-            <a class="nav-link text-danger" href="logout_admin.php">
+            <a class="nav-link text-danger" href="auth/logout_admin.php">
                 <i class="bi bi-box-arrow-right me-3"></i>
                 <span>Logout</span>
             </a>
